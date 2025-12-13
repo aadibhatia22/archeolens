@@ -1,6 +1,3 @@
-import dotenv from "dotenv";
-dotenv.config();
-
 export default async function handler(req, res) {
   console.log("ANALYZE HIT:", req.method);
 
@@ -20,7 +17,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "No image provided" });
     }
     console.log("SENDING TO OPENAI...");
-    console.log("OPENAI API KEY:", process.env.OPENAI_API_KEY);
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
