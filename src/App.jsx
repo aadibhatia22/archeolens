@@ -67,7 +67,6 @@ const ArcheoLens = () => {
       setAnalysisStage('Connecting to OpenAI...');
       
       // Get API key from environment variable or use provided key
-      const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
       
       // Convert base64 image to the format OpenAI expects
       // Remove the data URL prefix if present
@@ -75,37 +74,13 @@ const ArcheoLens = () => {
       
       setAnalysisStage('Analyzing image with GPT-4o...');
       
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      const response = await fetch('/api/analyze', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: 'gpt-4o',
-          messages: [
-            {
-              role: 'system',
-              content: 'You are an expert archaeological analyst. Analyze images to determine if they show archaeological or historic artifacts. If the image does NOT show an archaeological or historic artifact, respond with exactly "NOT AN ARTIFACT" as the first line. If it IS an artifact, provide a detailed analysis in JSON format with the following structure: {"isArtifact": true, "name": "artifact name", "category": "category", "culture": "culture", "period": "period", "material": "material", "description": "description", "estimatedAge": "age range", "origin": "origin", "historicalSignificance": "significance", "confidence": number, "isIdentified": boolean, "isValuable": boolean}'
-            },
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: 'Analyze this image. Determine if it shows an archaeological or historic artifact. If it does not, respond with "NOT AN ARTIFACT" as the first line. If it does, provide a detailed analysis in the specified JSON format.'
-                },
-                {
-                  type: 'image_url',
-                  image_url: {
-                    url: `data:image/jpeg;base64,${base64Image}`
-                  }
-                }
-              ]
-            }
-          ],
-          max_tokens: 1000,
-          temperature: 0.3,
+          image: base64Image
         }),
       });
 
@@ -123,7 +98,10 @@ const ArcheoLens = () => {
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || '';
+      const content =
+        data.output_text ||
+        data.output?.[0]?.content?.[0]?.text ||
+        '';
       
       // Check if the response indicates it's not an artifact
       if (content.trim().toUpperCase().startsWith('NOT AN ARTIFACT')) {
