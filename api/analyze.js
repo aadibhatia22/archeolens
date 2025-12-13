@@ -25,7 +25,35 @@ export default async function handler(req, res) {
           {
             role: 'user',
             content: [
-              { type: 'input_text', text: 'Analyze this image and determine if it is an archaeological artifact.' },
+              {
+                type: 'input_text',
+                text: `
+You must respond ONLY in valid JSON.
+Do not include explanations, markdown, or extra text.
+
+If the image is NOT an archaeological or historic artifact, return:
+{
+  "isArtifact": false
+}
+
+If it IS an artifact, return:
+{
+  "isArtifact": true,
+  "name": "",
+  "category": "",
+  "culture": "",
+  "period": "",
+  "material": "",
+  "description": "",
+  "estimatedAge": "",
+  "origin": "",
+  "historicalSignificance": "",
+  "confidence": 0,
+  "isIdentified": false,
+  "isValuable": false
+}
+`
+              },
               {
                 type: 'input_image',
                 image_url: `data:image/jpeg;base64,${image}`
@@ -43,6 +71,9 @@ export default async function handler(req, res) {
 
   } catch (err) {
     console.error('API ERROR:', err);
-    return res.status(500).json({ error: 'Analysis failed', details: err.message });
+    return res.status(500).json({
+      error: 'Analysis failed',
+      details: err.message
+    });
   }
 }
