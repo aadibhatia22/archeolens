@@ -1,6 +1,3 @@
-import dotenv from "dotenv";
-dotenv.config();
-
 export default async function handler(req, res) {
   console.log("ANALYZE HIT:", req.method);
 
