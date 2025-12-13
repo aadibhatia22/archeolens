@@ -78,25 +78,25 @@ const ArcheoLens = () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'gpt-4o',
-          messages: [
-            {
-              role: 'system',
-          image: base64Image
+          image: base64Image,
+        }),
+      });
+
+      if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         if (response.status === 429) {
           setError('API rate limit exceeded. Please try again in a moment.');
-        } else if (response.status === 401) {
-          setError('API authentication failed. Please check your API key.');
+        } else if (response.status === 500) {
+          setError(`Server error: ${errorData.error || 'Please check that API keys are configured'}`);
         } else {
-          setError(`Analysis failed: ${errorData.error?.message || response.statusText || 'Unknown error'}`);
+          setError(`Analysis failed: ${errorData.error || response.statusText || 'Unknown error'}`);
         }
         setIsAnalyzing(false);
         return;
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || '';
+      const content = data.output_text || '';
       
       // Check if the response indicates it's not an artifact
       if (content.trim().toUpperCase().startsWith('NOT AN ARTIFACT')) {
@@ -109,17 +109,14 @@ const ArcheoLens = () => {
           description: 'This image does not appear to show an archaeological or historic artifact.',
           confidence: 0,
           origin: 'N/A',
-          historicalSignificance: 'This500) {
-          setError(`Server error: ${errorData.error || 'Please check that API keys are configured'}`);
-        } else {
-          setError(`Analysis failed: ${errorData.error || response.statusText || 'Unknown error'}`);
-        }
-        setIsAnalyzing(false);
-        return;
-      }
-
-      const data = await response.json();
-      const content = data.output_tex
+          historicalSignificance: 'This object does not meet the criteria for an archaeological or historic artifact.',
+          estimatedAge: 'N/A',
+          sources: ['OpenAI GPT-4o Analysis'],
+          timestamp: new Date().toLocaleString(),
+          isArtifact: false,
+          isIdentified: false,
+          isValuable: false
+        };
         
         setScanHistory(prev => [{
           id: Date.now(),
