@@ -144,7 +144,7 @@ const ArcheoLens = () => {
         } else {
           throw new Error('No JSON found in response');
         }
-      } catch (parseError) {
+      } catch {
         // If JSON parsing fails, create a structured response from the text
         artifactInfo = {
           isArtifact: true,
@@ -268,29 +268,12 @@ const ArcheoLens = () => {
     setError('');
     
     try {
-      const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-      
-      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const response = await fetch('/api/search', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
-          model: 'llama-3.1-8b-instant', // Fast and free tier friendly
-          messages: [
-            {
-              role: 'system',
-              content: 'You are an expert archaeological research assistant. Provide concise, informative answers about historical artifacts, archaeological findings, and cultural heritage. Format your responses in a clear, structured way suitable for a mobile app. Do not include disclaimers, follow-up questions, or suggestions to clarify terms. Simply provide the information directly, even if the term is unknown or unclear.'
-            },
-            {
-              role: 'user',
-              content: `Search for information about: ${query}. Provide a comprehensive but concise answer (2-4 sentences) about this archaeological topic, including its historical significance, cultural context, and any notable characteristics.`
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 250,
-        }),
+        body: JSON.stringify({ query }),
       });
 
       if (!response.ok) {
@@ -306,8 +289,7 @@ const ArcheoLens = () => {
       }
 
       const data = await response.json();
-      const content =
-  data.output?.[0]?.content?.[0]?.text || 'No information found.';
+      const content = data.content || 'No information found.';
 
       
       // Clean up the content - remove extra whitespace and formatting
@@ -338,7 +320,7 @@ const ArcheoLens = () => {
         videoRef.current.srcObject = mediaStream;
       }
       setActiveTab('scanner');
-    } catch (e) {
+    } catch {
       setError('Camera access denied. Please enable camera permissions.');
     }
   };
