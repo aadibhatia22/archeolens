@@ -64,52 +64,25 @@ const ArcheoLens = () => {
     }
     
     try {
-      setAnalysisStage('Connecting to OpenAI...');
+      setAnalysisStage('Connecting to server...');
       
-      // Get API key from environment variable or use provided key
-      const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
-      
-      // Convert base64 image to the format OpenAI expects
+      // Convert base64 image to the format backend expects
       // Remove the data URL prefix if present
       const base64Image = imageData.includes(',') ? imageData.split(',')[1] : imageData;
       
       setAnalysisStage('Analyzing image with GPT-4o...');
       
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      const response = await fetch('/api/analyze', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
           model: 'gpt-4o',
           messages: [
             {
               role: 'system',
-              content: 'You are an expert archaeological analyst. Analyze images to determine if they show archaeological or historic artifacts. If the image does NOT show an archaeological or historic artifact, respond with exactly "NOT AN ARTIFACT" as the first line. If it IS an artifact, provide a detailed analysis in JSON format with the following structure: {"isArtifact": true, "name": "artifact name", "category": "category", "culture": "culture", "period": "period", "material": "material", "description": "description", "estimatedAge": "age range", "origin": "origin", "historicalSignificance": "significance", "confidence": number, "isIdentified": boolean, "isValuable": boolean}'
-            },
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: 'Analyze this image. Determine if it shows an archaeological or historic artifact. If it does not, respond with "NOT AN ARTIFACT" as the first line. If it does, provide a detailed analysis in the specified JSON format.'
-                },
-                {
-                  type: 'image_url',
-                  image_url: {
-                    url: `data:image/jpeg;base64,${base64Image}`
-                  }
-                }
-              ]
-            }
-          ],
-          max_tokens: 1000,
-          temperature: 0.3,
-        }),
-      });
-
-      if (!response.ok) {
+          image: base64Image
         const errorData = await response.json().catch(() => ({}));
         if (response.status === 429) {
           setError('API rate limit exceeded. Please try again in a moment.');
@@ -136,17 +109,17 @@ const ArcheoLens = () => {
           description: 'This image does not appear to show an archaeological or historic artifact.',
           confidence: 0,
           origin: 'N/A',
-          historicalSignificance: 'This object does not meet the criteria for an archaeological or historic artifact.',
-          estimatedAge: 'N/A',
-          sources: ['OpenAI GPT-4o Analysis'],
-          timestamp: new Date().toLocaleString(),
-          isArtifact: false,
-          isIdentified: false,
-          isValuable: false
-        };
-        
-        setAnalysisResult(analysis);
+          historicalSignificance: 'This500) {
+          setError(`Server error: ${errorData.error || 'Please check that API keys are configured'}`);
+        } else {
+          setError(`Analysis failed: ${errorData.error || response.statusText || 'Unknown error'}`);
+        }
         setIsAnalyzing(false);
+        return;
+      }
+
+      const data = await response.json();
+      const content = data.output_tex
         
         setScanHistory(prev => [{
           id: Date.now(),
@@ -290,28 +263,13 @@ const ArcheoLens = () => {
     setError('');
     
     try {
-      const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-      
-      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const response = await fetch('/api/search', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: 'llama-3.1-8b-instant', // Fast and free tier friendly
-          messages: [
-            {
-              role: 'system',
-              content: 'You are an expert archaeological research assistant. Provide concise, informative answers about historical artifacts, archaeological findings, and cultural heritage. Format your responses in a clear, structured way suitable for a mobile app. Do not include disclaimers, follow-up questions, or suggestions to clarify terms. Simply provide the information directly, even if the term is unknown or unclear.'
-            },
-            {
-              role: 'user',
-              content: `Search for information about: ${query}. Provide a comprehensive but concise answer (2-4 sentences) about this archaeological topic, including its historical significance, cultural context, and any notable characteristics.`
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 250,
+          query: query,
         }),
       });
 
@@ -319,16 +277,16 @@ const ArcheoLens = () => {
         const errorData = await response.json().catch(() => ({}));
         if (response.status === 429) {
           setError('API rate limit exceeded. Please try again in a moment.');
-        } else if (response.status === 401) {
-          setError('API authentication failed. Please check configuration.');
+        } else if (response.status === 500) {
+          setError(`Server error: ${errorData.error || 'Please check that API keys are configured'}`);
         } else {
-          setError(`Search failed: ${errorData.error?.message || response.statusText || 'Unknown error'}`);
+          setError(`Search failed: ${errorData.error || response.statusText || 'Unknown error'}`);
         }
         return;
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || 'No information found.';
+      const content = data.output_text || 'No information found.';
       
       // Clean up the content - remove extra whitespace and formatting
       const cleanContent = content.trim().replace(/\n+/g, ' ').replace(/\s+/g, ' ');
