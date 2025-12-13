@@ -306,7 +306,9 @@ const ArcheoLens = () => {
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || 'No information found.';
+      const content =
+  data.output?.[0]?.content?.[0]?.text || 'No information found.';
+
       
       // Clean up the content - remove extra whitespace and formatting
       const cleanContent = content.trim().replace(/\n+/g, ' ').replace(/\s+/g, ' ');
