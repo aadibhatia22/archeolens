@@ -1,3 +1,6 @@
+/* eslint-env node */
+/* global process */
+
 export default async function handler(req, res) {
   console.log("ANALYZE HIT:", req.method);
 
